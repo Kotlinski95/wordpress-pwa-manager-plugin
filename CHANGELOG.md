@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-10
+
 ### Added
 
 - The connection-status toast has a new `--wp-pwa-status-translate-x` custom property, `-50%` by default. A theme can now anchor the toast with `--wp-pwa-status-top`, `--wp-pwa-status-inset-inline` and this property alone, without overriding the plugin's selectors.
