@@ -23,6 +23,7 @@
   --pwa-inset-inline: var(--wp-pwa-inset-inline, 1.25rem);
   --pwa-status-top: var(--wp-pwa-status-top, 1.25rem);
   --pwa-status-inset-inline: var(--wp-pwa-status-inset-inline, 50%);
+  --pwa-status-translate-x: var(--wp-pwa-status-translate-x, -50%);
 }
 
 .pwa-install-prompt,
@@ -194,7 +195,7 @@
   position: fixed;
   top: var(--pwa-status-top);
   left: var(--pwa-status-inset-inline);
-  transform: translateX(-50%) translateY(-1.25rem);
+  transform: translateX(var(--pwa-status-translate-x)) translateY(-1.25rem);
   background: var(--pwa-surface);
   color: var(--pwa-foreground);
   padding: 0.75rem 1.25rem;
@@ -207,7 +208,7 @@
 
   &.show {
     opacity: 1;
-    transform: translateX(-50%) translateY(0);
+    transform: translateX(var(--pwa-status-translate-x)) translateY(0);
   }
 
   &.pwa-status-online {

@@ -71,6 +71,7 @@ Prompt, button and connection-status styles read `--wp-pwa-*` custom properties.
 | `--wp-pwa-z-index` | `10000` (the status toast sits one above) |
 | `--wp-pwa-inset-bottom`, `--wp-pwa-inset-inline` | `1.25rem` |
 | `--wp-pwa-status-top`, `--wp-pwa-status-inset-inline` | `1.25rem`, `50%` |
+| `--wp-pwa-status-translate-x` | `-50%` (centers the toast on `--wp-pwa-status-inset-inline`; set `0` to anchor its left edge there) |
 
 Transitions and the update icon spin are switched off under `prefers-reduced-motion: reduce` and under `html.ka11y-stop-animations`.
 
