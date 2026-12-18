@@ -6,6 +6,7 @@ interface PWASettings {
     cache_strategy: string;
     cache_max_entries: number;
     cache_max_age: number;
+    cache_images: boolean;
 }
 
 interface CacheSettingsProps {
@@ -47,6 +48,17 @@ const CacheSettings: React.FC<CacheSettingsProps> = ({ settings, updateSetting }
                         <p><strong>{__('Stale While Revalidate:', 'wordpress-pwa-manager')}</strong> {__('Serves cached content immediately, updates in background. Good balance for most content.', 'wordpress-pwa-manager')}</p>
                     )}
                 </div>
+            </div>
+
+            <div className="wp-pwa-settings-section">
+                <h3>{__('Images', 'wordpress-pwa-manager')}</h3>
+
+                <ToggleControl
+                    label={__('Keep images available offline', 'wordpress-pwa-manager')}
+                    checked={!!settings.cache_images}
+                    onChange={(value) => updateSetting('cache_images', value)}
+                    help={__('Images load from the network as usual and are stored in a separate cache, used only when the connection fails. Off by default: the browser cache serves images fastest.', 'wordpress-pwa-manager')}
+                />
             </div>
 
             <div className="wp-pwa-settings-section">
