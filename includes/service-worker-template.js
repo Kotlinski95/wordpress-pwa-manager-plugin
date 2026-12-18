@@ -1,5 +1,6 @@
 const CONFIG = __PWA_CONFIG__;
 const CACHE_NAME = CONFIG.cacheName;
+const IMAGE_CACHE_NAME = CACHE_NAME + '-images';
 
 self.addEventListener('install', event => {
     event.waitUntil(
@@ -9,9 +10,12 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
     event.waitUntil(
-        caches.keys().then(cacheNames => Promise.all(
-            cacheNames.map(cacheName => cacheName !== CACHE_NAME ? caches.delete(cacheName) : null)
-        )).then(() => self.clients.claim())
+        Promise.all([
+            self.registration.navigationPreload ? self.registration.navigationPreload.enable() : null,
+            caches.keys().then(cacheNames => Promise.all(
+                cacheNames.map(cacheName => cacheName !== CACHE_NAME && cacheName !== IMAGE_CACHE_NAME ? caches.delete(cacheName) : null)
+            )),
+        ]).then(() => self.clients.claim())
     );
 });
 
@@ -36,20 +40,32 @@ self.addEventListener('fetch', event => {
     if (request.referrer && request.referrer.includes('/wp-admin/')) {
         return;
     }
+    if (['video', 'audio'].includes(request.destination) || request.headers.has('range')) {
+        return;
+    }
+    if (request.destination === 'image' && !CONFIG.cacheImages) {
+        return;
+    }
 
     const isNavigation = request.mode === 'navigate'
         || request.destination === 'document'
         || (request.headers.get('accept') || '').includes('text/html');
 
-    event.respondWith(isNavigation ? handleNavigationRequest(request) : handleAssetRequest(request));
+    if (isNavigation) {
+        event.respondWith(handleNavigationRequest(event));
+    } else if (request.destination === 'image') {
+        event.respondWith(handleImageRequest(event));
+    } else {
+        event.respondWith(handleAssetRequest(event));
+    }
 });
 
-async function handleNavigationRequest(request) {
+async function handleNavigationRequest(event) {
+    const request = event.request;
     try {
-        const networkResponse = await fetch(request);
+        const networkResponse = (await event.preloadResponse) || await fetch(request);
         if (networkResponse && networkResponse.status === 200) {
-            const cache = await caches.open(CACHE_NAME);
-            cache.put(request, networkResponse.clone());
+            event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(request, networkResponse.clone())));
         }
         return networkResponse;
     } catch (error) {
@@ -67,36 +83,66 @@ async function handleNavigationRequest(request) {
     }
 }
 
-async function handleAssetRequest(request) {
-    switch (CONFIG.cacheStrategy) {
-        case 'network_first':
-            return networkFirst(request);
-        case 'stale_while_revalidate':
-            return staleWhileRevalidate(request);
-        case 'cache_first':
-        default:
-            return cacheFirst(request);
+async function handleImageRequest(event) {
+    const request = event.request;
+    try {
+        const networkResponse = await fetch(request);
+        event.waitUntil(storeImage(request, networkResponse.clone()));
+        return networkResponse;
+    } catch (error) {
+        const cache = await caches.open(IMAGE_CACHE_NAME);
+        const cachedResponse = await cache.match(request);
+        return cachedResponse || new Response('', { status: 504, statusText: 'Offline' });
     }
 }
 
-async function cacheFirst(request) {
+async function storeImage(request, response) {
+    if (response.status !== 200) {
+        return;
+    }
+    const cache = await caches.open(IMAGE_CACHE_NAME);
+    const cachedResponse = await cache.match(request);
+    const cachedAt = cachedResponse ? Date.parse(cachedResponse.headers.get('date')) : NaN;
+    if (cachedResponse && Date.now() - cachedAt < CONFIG.maxAgeMs) {
+        await response.body.cancel();
+        return;
+    }
+    await cache.put(request, response);
+    await cleanupCache(cache);
+}
+
+async function handleAssetRequest(event) {
+    switch (CONFIG.cacheStrategy) {
+        case 'network_first':
+            return networkFirst(event);
+        case 'stale_while_revalidate':
+            return staleWhileRevalidate(event);
+        case 'cache_first':
+        default:
+            return cacheFirst(event);
+    }
+}
+
+async function cacheFirst(event) {
+    const request = event.request;
     const cachedResponse = await caches.match(request);
     if (cachedResponse) {
         return cachedResponse;
     }
     try {
         const networkResponse = await fetch(request);
-        await addToCache(request, networkResponse);
+        event.waitUntil(addToCache(request, networkResponse.clone()));
         return networkResponse;
     } catch (error) {
         return new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
     }
 }
 
-async function networkFirst(request) {
+async function networkFirst(event) {
+    const request = event.request;
     try {
         const networkResponse = await fetch(request);
-        await addToCache(request, networkResponse);
+        event.waitUntil(addToCache(request, networkResponse.clone()));
         return networkResponse;
     } catch (error) {
         const cachedResponse = await caches.match(request);
@@ -107,13 +153,15 @@ async function networkFirst(request) {
     }
 }
 
-async function staleWhileRevalidate(request) {
+async function staleWhileRevalidate(event) {
+    const request = event.request;
     const cache = await caches.open(CACHE_NAME);
     const cachedResponse = await cache.match(request);
     const fetchPromise = fetch(request).then(networkResponse => {
         addToCache(request, networkResponse.clone());
         return networkResponse;
     }).catch(() => cachedResponse);
+    event.waitUntil(fetchPromise);
     return cachedResponse || fetchPromise;
 }
 
@@ -122,7 +170,7 @@ async function addToCache(request, response) {
         return;
     }
     const cache = await caches.open(CACHE_NAME);
-    await cache.put(request, response.clone());
+    await cache.put(request, response);
     await cleanupCache(cache);
 }
 

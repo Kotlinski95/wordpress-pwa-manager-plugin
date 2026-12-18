@@ -47,6 +47,15 @@ final class ServiceWorkerTest extends TestCase
         $this->assertSame(2 * 86400 * 1000, $config['maxAgeMs']);
     }
 
+    public function test_image_caching_is_off_by_default_and_follows_the_setting(): void
+    {
+        $this->assertFalse($this->config(wp_pwa_manager_generate_service_worker())['cacheImages']);
+
+        $this->options['wp_pwa_cache_images'] = true;
+
+        $this->assertTrue($this->config(wp_pwa_manager_generate_service_worker())['cacheImages']);
+    }
+
     public function test_offline_html_is_empty_when_offline_page_is_disabled(): void
     {
         $this->options['wp_pwa_offline_page_enabled'] = false;

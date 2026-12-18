@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- A new "Keep images available offline" toggle in Cache Settings, off by default, stored as `wp_pwa_cache_images`. When on, images load from the network as usual and are copied to a separate cache that is used only when the connection fails, and "Cache Max Age" now controls how often a stored copy is refreshed.
+
+### Fixed
+
+- The service worker no longer intercepts video, audio and range requests, or images unless the new toggle is on, so the browser's own memory and disk cache serve them instead of a Cache Storage lookup that cost about 260 ms per image in the installed app. Responses are also returned before they are written to the cache, and navigations use navigation preload.
+
 ## [1.3.0] - 2026-12-10
 
 ### Added

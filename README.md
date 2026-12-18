@@ -133,6 +133,7 @@ npm run package
 ### Caching
 - Choose from multiple caching strategies
 - Configure cache limits and duration
+- Optional offline images (`wp_pwa_cache_images`, off by default): images load from the network as usual and are kept in a separate cache for when the connection fails
 - Custom offline pages
 
 ### Push Notifications

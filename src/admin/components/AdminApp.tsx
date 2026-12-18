@@ -42,6 +42,7 @@ interface PWASettings {
     cache_strategy: string;
     cache_max_entries: number;
     cache_max_age: number;
+    cache_images: boolean;
     push_notifications_enabled: boolean;
     vapid_public_key: string;
     vapid_private_key: string;
