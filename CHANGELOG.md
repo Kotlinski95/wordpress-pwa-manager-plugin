@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-18
+
 ### Added
 
 - A new "Keep images available offline" toggle in Cache Settings, off by default, stored as `wp_pwa_cache_images`. When on, images load from the network as usual and are copied to a separate cache that is used only when the connection fails, and "Cache Max Age" now controls how often a stored copy is refreshed.
